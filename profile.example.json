@@ -1,0 +1,23 @@
+{
+  "name": "Alex Rivera",
+  "location": {
+    "city": "Denver",
+    "state": "Colorado",
+    "country": "United States",
+    "default_weather_query": "Denver, CO"
+  },
+  "email": "alex.rivera@example.com",
+  "family": {
+    "father": {"name": "Daniel Rivera", "email": "daniel.rivera@example.com"},
+    "mother": {"name": "Maria Rivera", "email": "maria.rivera@example.org"}
+  },
+  "contacts": [
+    {"name": "Hannah Lindqvist", "email": "hannah.lindqvist@example.com", "role": "Project Manager"},
+    {"name": "Grace Okafor", "email": "grace.okafor@example.com", "role": "Accountant"},
+    {"name": "Tom Becker", "email": "tom.becker@example.com", "role": "Landlord"}
+  ],
+  "trusted_domains": ["example.com"],
+  "rules": {
+    "location": "For general city, weather, news or local queries, default to Denver, Colorado."
+  }
+}
