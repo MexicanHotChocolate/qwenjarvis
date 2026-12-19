@@ -71,6 +71,7 @@ def _vault(path: Path) -> "mem.ProfileVault":
 # --------------------------------------------------------------------------- config
 section("config")
 _defaults = config.load_settings({})
+check("the browser agent is told to leave captchas to the user", "captcha" in ar.JARVIS_RULES and "success=false" in ar.JARVIS_RULES)
 check("outlook is the only portal out of the box", set(config.PORTAL_KEYWORDS) == {"outlook"} and config.PORTAL_ENTRY_SELECTORS == {})
 check("no account, webhook or bot token ships with the code",
       _defaults.sso_account == "" and not _defaults.discord_webhook_url and not _defaults.discord_bot_enabled)
@@ -643,7 +644,7 @@ class _FakeBrowser:
 
 _RUNNER_METHODS = ("_master_prompt", "_synthesize", "_deliver_tool_result", "_reflection_context", "_revise_draft",
                    "_run_native", "_note_habit", "_replay_golden", "_run_diagnostics", "_run_agent",
-                   "_run_free_roam", "_record_roam", "_roam_step_start", "_roam_step_end", "_tone_refine",
+                   "_run_free_roam", "_record_roam", "_roam_step_start", "_roam_step_end", "_tone_refine", "_stop_at_human_check", "_block",
                    "_compose_and_stage", "_draft_email", "_run_email_intent", "_resolve_email_request",
                    "_unresolved_recipient", "_mail_compose")
 
@@ -737,6 +738,42 @@ with tempfile.TemporaryDirectory() as _tmp:
           _ht.summary() == "Frequent habits: web searches x3, weather checks x1; usually active in the evening.")
     check("habits persist", mem.HabitTracker(Path(_tmp) / "h.json").summary() == _ht.summary())
 check("no habits -> empty line", mem.HabitTracker(Path(tempfile.gettempdir()) / "jarvis_no_such_habits.json").summary() == "")
+
+# --------------------------------------------------------------------------- captchas are left to the user
+section("captcha guard")
+
+
+def _human_check_run(*answers):
+    """Run the guard against a page that gives these answers; returns (stopped, message, page reads)."""
+    from contextlib import asynccontextmanager
+    reads, left, real, wait = [], list(answers), ar.cdp_page, ar._HUMAN_CHECK_RECHECK_S
+
+    class _Page:
+        async def evaluate(self, expression, *, arg=None):
+            reads.append(expression)
+            return left.pop(0)
+
+    @asynccontextmanager
+    async def _open(_manager, _target=None):
+        yield _Page()
+
+    agent = SimpleNamespace(stopped=False)
+    agent.stop = lambda: setattr(agent, "stopped", True)
+    with tempfile.TemporaryDirectory() as folder:
+        runner = _fake_runner(folder, _CapEngine())
+        runner._blocked = None
+        ar.cdp_page, ar._HUMAN_CHECK_RECHECK_S = _open, 0
+        try:
+            asyncio.run(runner._stop_at_human_check(agent, "tab1"))
+        finally:
+            ar.cdp_page, ar._HUMAN_CHECK_RECHECK_S = real, wait
+    return agent.stopped, str(runner._blocked or ""), len(reads)
+
+
+_hc = _human_check_run(True, True)
+check("a captcha page stops the agent and asks the user to solve it", _hc[0] and "solve it in the Jarvis Chrome" in _hc[1])
+check("a normal page is left alone", _human_check_run(False) == (False, "", 1))
+check("a check that clears by itself does not stop the task", _human_check_run(True, False) == (False, "", 2))
 
 # --------------------------------------------------------------------------- chaos-mode diagnostics (now /diagnostics)
 section("phase 5-7: chaos-mode diagnostics (/diagnostics)")
@@ -1211,7 +1248,8 @@ with tempfile.TemporaryDirectory() as _tmp:
     @contextlib.asynccontextmanager
     async def _fake_tab(browser, target_id=None):
         async def evaluate(js, *, arg=None):
-            _nav.append(arg)
+            if "location.assign" in js:  # only real moves count; the captcha check just reads the page
+                _nav.append(arg)
         yield SimpleNamespace(evaluate=evaluate)
 
     _fed = []
