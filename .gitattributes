@@ -1,0 +1,2 @@
+# Windows batch files break without Windows line endings.
+*.bat text eol=crlf

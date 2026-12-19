@@ -1,0 +1,12 @@
+# Private: keys, your profile, saved state. Never commit these.
+.env
+profile.json
+core/data/
+.jarvis_state/
+.browseruse_config/
+.debug_captures/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
