@@ -6,6 +6,8 @@ I wanted something that costs basically nothing to run. It uses a local model th
 
 (Not related to OpenJarvis or the other Jarvis projects, and not made by the Qwen team.)
 
+![Benchmark: questions average 0.7 seconds, weather 2.7, Wikipedia 3.4 and browser tasks 13.5. The 7b model writes 54 tokens per second and needs 5.2 GB, the 14b writes 6 and needs 11.1 GB.](images/benchmark.png)
+
 ## Stuff it can do
 
 - Use Chrome for you: `go to https://news.ycombinator.com and tell me the title of the first post`
