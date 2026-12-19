@@ -1,0 +1,21 @@
+# Jarvis runtime dependencies (Python 3.11+).
+#
+# browser-use pins its entire dependency tree to exact versions, so every package
+# Jarvis shares with it is pinned to the same version here. That keeps pip from
+# ever having to resolve a conflict.
+#
+# langchain-ollama, playwright and requests are deliberately absent. Since 0.6, browser-use
+# drives Chrome directly over CDP (no Playwright), and it ships its own Ollama chat client,
+# so LangChain models are no longer accepted. Jarvis makes its HTTP calls with aiohttp, and
+# the /gemini routine speaks CDP through cdp-use, the client browser-use itself is built on.
+
+browser-use==0.13.10   # agent loop, CDP browser control, native Ollama chat model
+aiohttp==3.14.3        # async HTTP: Discord webhook, Chrome and Ollama health probes
+pydantic==2.13.5       # strictly typed configuration
+python-dotenv==1.2.2   # .env loading
+ollama==0.6.1          # Ollama client used by the hardened chat model
+httpx==0.28.1          # transport errors raised by the Ollama client
+psutil==7.2.2          # detects a Chrome instance already holding the Jarvis profile
+cdp-use==1.4.5         # Chrome DevTools Protocol client for the /gemini routine, vision relay and page controls
+edge-tts==7.2.8        # free Microsoft neural voices (no API key, no GPU) for spoken summaries
+discord.py==2.7.1      # optional two-way Discord bot (interfaces/discord_bot.py); pulls audioop-lts on 3.13+
